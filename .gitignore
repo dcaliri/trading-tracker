@@ -1,0 +1,64 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env*.erb
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.mobileprovision
+
+# Kilo local tooling
+.kilo/
+
+# macOS
+.DS_Store
+*.pem
+
+# Logs and temporary files
+*.log
+log/*
+!log/.keep
+tmp/*
+!tmp/.keep
+!tmp/pids/.keep
+!tmp/storage/.keep
+tmp/pids/*.pid
+tmp/cache/**
+coverage/
+
+# Ruby/Rails
+.bundle/
+vendor/bundle/
+bin/ruby-install
+config/master.key
+config/credentials/*.key
+public/system/
+storage/*
+!storage/.keep
+
+# Node/frontend
+node_modules/
+.expo/
+dist/
+web-build/
+build/
+expo-env.d.ts
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.*
+*.tsbuildinfo
+
+# Native/mobile generated folders
+ios/
+android/
+.kotlin/
+*.orig.*
+.claude/
+web-build/
+
+backend/tmp/

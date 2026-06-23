@@ -1,0 +1,16 @@
+Rails.application.routes.draw do
+  get "up" => "rails/health#show", as: :rails_health_check
+
+  namespace :api do
+    namespace :v1 do
+      resources :trades, only: %i[index show create update destroy] do
+        post :close, on: :member
+      end
+      resources :goals, only: %i[index show create update destroy]
+      get "dashboard/pnls", to: "dashboard#pnls"
+    end
+  end
+
+  mount ActionCable.server => "/cable"
+  get "docs", to: redirect("/docs/index.html")
+end

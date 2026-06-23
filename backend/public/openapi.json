@@ -1,0 +1,154 @@
+{
+  "openapi": "3.0.0",
+  "info": { "title": "Trading Tracker API", "version": "1.0.0" },
+  "paths": {
+    "/api/v1/trades": {
+      "get": {
+        "summary": "List trades",
+        "tags": ["Trades"],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "post": {
+        "summary": "Create a trade",
+        "tags": ["Trades"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["trade"],
+                "properties": {
+                  "trade": {
+                    "type": "object",
+                    "required": ["ticker", "direction", "quantity", "entry_price", "opened_at"],
+                    "properties": {
+                      "ticker": { "type": "string" },
+                      "direction": { "type": "string", "enum": ["buy", "sell"] },
+                      "quantity": { "type": "number" },
+                      "entry_price": { "type": "number" },
+                      "exit_price": { "type": "number" },
+                      "fees": { "type": "number" },
+                      "notes": { "type": "string" },
+                      "broker": { "type": "string" },
+                      "external_id": { "type": "string" },
+                      "opened_at": { "type": "string", "format": "date-time" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created" } }
+      }
+    },
+    "/api/v1/trades/{id}": {
+      "get": {
+        "summary": "Get trade",
+        "tags": ["Trades"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "patch": { "summary": "Update trade", "tags": ["Trades"], "responses": { "200": { "description": "OK" } } },
+      "put": { "summary": "Update trade", "tags": ["Trades"], "responses": { "200": { "description": "OK" } } },
+      "delete": { "summary": "Delete trade", "tags": ["Trades"], "responses": { "204": { "description": "No Content" } } }
+    },
+    "/api/v1/trades/{id}/close": {
+      "post": {
+        "summary": "Close trade",
+        "tags": ["Trades"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["trade"],
+                "properties": {
+                  "trade": {
+                    "type": "object",
+                    "required": ["exit_price", "fees"],
+                    "properties": {
+                      "exit_price": { "type": "number" },
+                      "fees": { "type": "number" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/v1/goals": {
+      "get": {
+        "summary": "List goals",
+        "tags": ["Goals"],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "post": {
+        "summary": "Create goal",
+        "tags": ["Goals"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["goal"],
+                "properties": {
+                  "goal": {
+                    "type": "object",
+                    "required": ["period_type", "target_pnl", "start_date", "end_date"],
+                    "properties": {
+                      "period_type": { "type": "string", "enum": ["daily", "weekly", "monthly"] },
+                      "target_pnl": { "type": "number" },
+                      "start_date": { "type": "string", "format": "date" },
+                      "end_date": { "type": "string", "format": "date" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created" } }
+      }
+    },
+    "/api/v1/goals/{id}": {
+      "get": {
+        "summary": "Get goal",
+        "tags": ["Goals"],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      },
+      "patch": { "summary": "Update goal", "tags": ["Goals"], "responses": { "200": { "description": "OK" } } },
+      "put": { "summary": "Update goal", "tags": ["Goals"], "responses": { "200": { "description": "OK" } } },
+      "delete": { "summary": "Delete goal", "tags": ["Goals"], "responses": { "204": { "description": "No Content" } } }
+    },
+    "/api/v1/dashboard/pnls": {
+      "get": {
+        "summary": "Get P&L summary",
+        "tags": ["Dashboard"],
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["today", "week", "month"] },
+            "required": false
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    }
+  }
+}

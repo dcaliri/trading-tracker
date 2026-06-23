@@ -1,0 +1,36 @@
+service: trading-tracker
+
+image: your-dockerhub-username/trading-tracker-rails
+
+servers:
+  web:
+    - YOUR_VPS_IP_OR_DOMAIN
+
+env:
+  RAILS_ENV: production
+  DATABASE_URL: postgres://app:${DATABASE_PASSWORD}@db:5432/app_production
+  REDIS_URL: redis://redis:6379/1
+  RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
+
+registry:
+  server: docker.io
+  username: ${DOCKER_USERNAME}
+  password: ${DOCKER_PASSWORD}
+
+volumes:
+  - app_storage:/rails/storage
+  - postgres_data:/var/lib/postgresql/data
+
+traefik:
+  hostname: YOUR_DOMAIN_OR_IP
+  config:
+    http:
+      routers:
+        web:
+          rule: "Host(`YOUR_DOMAIN_OR_IP`)"
+          service: "web"
+      services:
+        web:
+          loadBalancer:
+            servers:
+              - url: "http://web:3000"
