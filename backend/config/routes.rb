@@ -8,6 +8,7 @@ Rails.application.routes.draw do
       end
       resources :goals, only: %i[index show create update destroy]
       get "dashboard/pnls", to: "dashboard#pnls"
+      get "stocks/quotes", to: "stocks#quotes"
     end
   end
 
