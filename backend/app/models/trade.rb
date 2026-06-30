@@ -13,6 +13,7 @@ class Trade < ApplicationRecord
   scope :open, -> { where(closed_at: nil) }
   scope :closed, -> { where.not(closed_at: nil) }
   scope :for_period, ->(start_time, end_time) { where(opened_at: start_time..end_time) }
+  scope :closed_for_period, ->(start_time, end_time) { closed.where(closed_at: start_time..end_time) }
 
   before_save :compute_pnl, if: :closed?
 
@@ -20,9 +21,18 @@ class Trade < ApplicationRecord
     closed_at.present?
   end
 
-  def unrealized_pnl
-    return nil unless exit_price
-    ((exit_price - entry_price) * quantity) - fees
+  def unrealized_pnl(current_price: nil)
+    price = current_price || exit_price
+    return nil unless price
+    multiplier = direction == "sell" ? -1 : 1
+    ((price - entry_price) * quantity * multiplier) - fees
+  end
+
+  def unrealized_pnl_percent(current_price: nil)
+    price = current_price || exit_price
+    return nil unless price && entry_price&.positive?
+    multiplier = direction == "sell" ? -1 : 1
+    (((price - entry_price) * multiplier) / entry_price) * 100
   end
 
   private
@@ -30,6 +40,7 @@ class Trade < ApplicationRecord
   def compute_pnl
     return unless exit_price
 
-    self.pnl = ((exit_price - entry_price) * quantity) - fees
+    multiplier = direction == "sell" ? -1 : 1
+    self.pnl = ((exit_price - entry_price) * quantity * multiplier) - fees
   end
 end

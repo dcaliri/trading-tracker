@@ -6,8 +6,10 @@ Rails.application.routes.draw do
       resources :trades, only: %i[index show create update destroy] do
         post :close, on: :member
       end
+      get "open_positions", to: "open_positions#index"
       resources :goals, only: %i[index show create update destroy]
       get "dashboard/pnls", to: "dashboard#pnls"
+      get "dashboard/daily_breakdown", to: "dashboard#daily_breakdown"
       get "stocks/quotes", to: "stocks#quotes"
     end
   end
