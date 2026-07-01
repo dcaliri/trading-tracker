@@ -15,12 +15,24 @@ cp .env.example .env   # add your API keys
 docker compose up
 ```
 
-| Service | URL |
-|---------|-----|
-| Rails API | http://localhost:3000/api/v1 |
-| Frontend (web) | http://localhost:8081 |
+## Required Env Vars
 
-## Repo Layout
+| Variable | Purpose | Required |
+|----------|---------|----------|
+| `FINNHUB_API_KEY` | Real-time stock quotes via Finnhub | yes |
+| `ALPHA_VANTAGE_API_KEY` | Quote + screener fallback via Alpha Vantage | yes |
+| `FMP_API_KEY` | Quote + screener fallback via Financial Modeling Prep | yes |
+| `SCREENER_MIN_CHANGE_PERCENT` | Min % change for stock screener candidates | no (default `8`) |
+| `SCREENER_MIN_VOLUME` | Min volume for screener candidates | no (default `3000000`) |
+| `VITE_PUBLIC_API_URL` | Frontend API base URL | yes |
+| `VITE_PUBLIC_CABLE_URL` | ActionCable WebSocket URL | yes |
+
+Free API keys:
+- Finnhub: https://finnhub.io
+- Alpha Vantage: https://www.alphavantage.co/support/#api-key
+- FMP: https://site.financialmodelingprep.com/developer/docs
+
+## Services
 
 ```
 ├── backend/          # Rails API

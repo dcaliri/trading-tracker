@@ -64,6 +64,8 @@ class DashboardService
       time.beginning_of_week
     when "month"
       time.beginning_of_month
+    when "30d"
+      time - 30.days
     else
       time.beginning_of_day
     end
