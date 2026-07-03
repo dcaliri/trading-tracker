@@ -42,6 +42,7 @@ storage/*
 # Node/frontend
 node_modules/
 .expo/
+.vite/
 dist/
 web-build/
 build/
@@ -55,7 +56,6 @@ pnpm-debug.*
 
 # Native/mobile generated folders
 ios/
-android/
 .kotlin/
 *.orig.*
 .claude/
