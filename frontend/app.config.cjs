@@ -38,8 +38,8 @@ module.exports = {
       favicon: './assets/favicon.png',
     },
     extra: {
-      apiUrl: process.env.VITE_PUBLIC_API_URL || 'http://192.168.100.55:3000/api/v1',
-      cableUrl: process.env.VITE_PUBLIC_CABLE_URL || 'ws://192.168.100.55:3000/cable',
+      apiUrl: process.env.VITE_PUBLIC_API_URL || 'http://192.168.100.230:3000/api/v1',
+      cableUrl: process.env.VITE_PUBLIC_CABLE_URL || 'ws://192.168.100.230:3000/cable',
     },
   },
 };

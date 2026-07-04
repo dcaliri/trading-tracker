@@ -197,6 +197,55 @@ Currently the app uses the default `debug.keystore`. For production:
 
 3. Update `frontend/android/local.properties` with signing config.
 
+## Updating Media Assets
+
+### Launcher icon (adaptive icon)
+
+The adaptive icon is defined in `frontend/app.json` and requires three source PNGs in `frontend/assets/`:
+
+- `android-icon-foreground.png` — your icon shape/logo, with transparency
+- `android-icon-background.png` — solid background or gradient
+- `android-icon-monochrome.png` — monochrome version
+
+**Required specs:**
+- Size: 216 x 216px
+- Format: PNG
+- Foreground must have alpha channel
+
+Once the PNGs are in place:
+
+```bash
+cd frontend/android/app/src/main/res
+
+# Convert from frontend/assets/ into every mipmap density bucket
+for density in mipmap-hdpi mipmap-mdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi mipmap-anydpi-v26; do
+  cwebp /absolute/path/to/frontend/assets/android-icon-background.png -o "$density/ic_launcher_background.webp"
+  cwebp /absolute/path/to/frontend/assets/android-icon-foreground.png -o "$density/ic_launcher_foreground.webp"
+  cwebp /absolute/path/to/frontend/assets/android-icon-monochrome.png -o "$density/ic_launcher_monochrome.webp"
+done
+```
+
+Then rebuild the APK:
+
+```bash
+cd frontend/android && ./gradlew assembleRelease
+```
+
+> **Important:** Android launcher icon resource names must match what `mipmap-anydpi-v26/ic_launcher.xml` references:
+> - `@mipmap/ic_launcher_background`
+> - `@mipmap/ic_launcher_foreground`
+> - `@mipmap/ic_launcher_monochrome`
+
+> Do **not** rename them to `android-icon-*.webp`; Android resource names cannot contain hyphens.
+
+### Splash screen / other drawables
+
+Legacy splash logos live under `frontend/android/app/src/main/res/drawable-*/splashscreen_logo.png`. Update those PNGs directly if needed, then rebuild.
+
+### Web favicon and app icon
+
+For the web app, replace `frontend/assets/favicon.png` and `frontend/assets/icon.png`.
+
 ## Tech Stack
 
 - **Framework**: Expo 57 / React Native 0.86
