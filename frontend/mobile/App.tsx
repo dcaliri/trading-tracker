@@ -8,7 +8,6 @@ import LockScreen from './src/screens/LockScreen';
 import DashboardScreen from './src/screens/DashboardScreen';
 import OpenPositionsScreen from './src/screens/OpenPositionsScreen';
 import TradesScreen from './src/screens/TradesScreen';
-import GoalsScreen from './src/screens/GoalsScreen';
 
 if (Constants.expoConfig) {
   (globalThis as any).expoConfig = Constants.expoConfig;
@@ -54,7 +53,6 @@ export default function App() {
         <Tab.Screen name="Dashboard" component={DashboardScreen} />
         <Tab.Screen name="Open Positions" component={OpenPositionsScreen} />
         <Tab.Screen name="Trades" component={TradesScreen} />
-        <Tab.Screen name="Goals" component={GoalsScreen} />
       </Tab.Navigator>
     </NavigationContainer>
   );
