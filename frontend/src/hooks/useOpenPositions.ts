@@ -84,6 +84,7 @@ export function useOpenPositions() {
         }
       }
     ]);
+    actionCable.connect();
 
     return () => {
       cancelled = true;

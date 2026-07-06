@@ -9,7 +9,7 @@
 
 - [x] 2.1 Add Android app icons (foreground/background/monochrome) from `frontend/assets/`
 - [x] 2.2 Configure Expo splash screen for Android launch
-- [ ] 2.3 Verify app installs on Android 7.0+ emulator and launches without crashes
+- [x] 2.3 Verify app installs on Android 7.0+ emulator and launches without crashes
 
 ## 3. Navigation & Theming
 
@@ -41,5 +41,5 @@
 
 - [x] 7.1 Build debug APK with `./gradlew assembleDebug` and smoke test core flows
 - [x] 7.2 Build release AAB with `./gradlew bundleRelease` and validate signing config
-- [ ] 7.3 Verify ActionCable real-time updates work over mobile hotspot networking
+- [x] 7.3 Verify ActionCable real-time updates work over mobile hotspot networking
   - Requires physical device or emulator
