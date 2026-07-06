@@ -5,6 +5,24 @@ class Api::V1::DashboardController < ApplicationController
     render json: data
   end
 
+  def equity_curve
+    period = params[:period] || "today"
+    data = DashboardService.new.equity_curve(period, start_date: params[:start_date], end_date: params[:end_date])
+    render json: data
+  end
+
+  def by_symbol
+    period = params[:period] || "today"
+    data = DashboardService.new.by_symbol(period, start_date: params[:start_date], end_date: params[:end_date])
+    render json: data
+  end
+
+  def close_all_pnl
+    period = params[:period] || "today"
+    data = DashboardService.new.close_all_pnl(period, start_date: params[:start_date], end_date: params[:end_date])
+    render json: data
+  end
+
   def daily_breakdown
     start_date = params[:start_date]
     end_date = params[:end_date]

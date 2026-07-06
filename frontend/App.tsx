@@ -4,6 +4,8 @@ import { useGoals } from './src/hooks/useGoals';
 import { useStockQuotes, type StockQuote } from './src/hooks/useStockQuotes';
 import { useTrades } from './src/hooks/useTrades';
 import { useOpenPositions } from './src/hooks/useOpenPositions';
+import { useDashboardInsights } from './src/hooks/useDashboardInsights';
+import { useRealtimeQuotes } from './src/hooks/useRealtimeQuotes';
 import { formatCurrency, formatDuration, formatPnl, formatPercent, formatPrice } from './src/utils/formatters';
 
 type Tab = 'dashboard' | 'trades' | 'goals' | 'open_positions';
@@ -566,6 +568,16 @@ function DashboardPanel({
     return result;
   }, [closedTrades, dashboard?.start_date, dashboard?.end_date]);
 
+  const insights = useDashboardInsights(period, startDate || undefined, endDate || undefined);
+  const { quotes: realtimeQuotes, live: quotesLive } = useRealtimeQuotes(openTickers);
+  const realtimeQuoteMap = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const q of Object.values(realtimeQuotes)) {
+      map.set(q.symbol, q.price);
+    }
+    return map;
+  }, [realtimeQuotes]);
+
   const handleApplyDateRange = () => {
     onReload();
   };
@@ -791,10 +803,202 @@ function DashboardPanel({
             </div>
           </div>
 
+          <DashboardInsights
+            insights={insights}
+            realtimeQuoteMap={realtimeQuoteMap}
+            quotesLive={quotesLive}
+          />
+
           <CalendarGrid daily={daily} />
         </>
       )}
     </section>
+  );
+}
+
+function DashboardInsights({
+  insights,
+  realtimeQuoteMap,
+  quotesLive,
+}: {
+  insights: ReturnType<typeof useDashboardInsights>;
+  realtimeQuoteMap: Map<string, number | null>;
+  quotesLive: boolean;
+}) {
+  const { equityCurve, bySymbol, closeAll, loading, error } = insights;
+
+  if (loading) return <EmptyState message="Loading insights..." />;
+  if (error) return <ErrorState message={error} />;
+
+  return (
+    <>
+      {equityCurve?.equity_curve?.length > 0 && (
+        <>
+          <div style={{ ...styles.sectionHeader, marginTop: 28 }}>
+            <div>
+              <h3 style={styles.sectionTitle}>Equity curve</h3>
+              <p style={styles.sectionDescription}>Cumulative P/L over the selected period.</p>
+            </div>
+          </div>
+          <EquityCurveChart data={equityCurve.equity_curve} />
+          <InsightList insights={equityCurve.insights} />
+        </>
+      )}
+
+      {bySymbol?.by_symbol?.length > 0 && (
+        <>
+          <div style={{ ...styles.sectionHeader, marginTop: 28 }}>
+            <div>
+              <h3 style={styles.sectionTitle}>By symbol</h3>
+              <p style={styles.sectionDescription}>Closed trades grouped by ticker.</p>
+            </div>
+          </div>
+          <div style={styles.tableWrapper}>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th style={styles.tableHead}>Ticker</th>
+                  <th style={styles.tableHead}>Trades</th>
+                  <th style={styles.tableHead}>Win rate</th>
+                  <th style={styles.tableHead}>Total P/L</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bySymbol.by_symbol.map((row: any) => (
+                  <tr key={row.ticker}>
+                    <td style={styles.tableCell}><strong>{row.ticker}</strong></td>
+                    <td style={styles.tableCell}>{row.trade_count}</td>
+                    <td style={styles.tableCell}>{row.win_rate}%</td>
+                    <td style={styles.tableCell}><strong style={{ color: row.total_pnl >= 0 ? '#16a34a' : '#dc2626' }}>{formatPnl(row.total_pnl)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <InsightList insights={bySymbol.insights} />
+        </>
+      )}
+
+      {closeAll && (
+        <>
+          <div style={{ ...styles.sectionHeader, marginTop: 28 }}>
+            <div>
+              <h3 style={styles.sectionTitle}>Total P/L if close all now</h3>
+              <p style={styles.sectionDescription}>
+                {quotesLive ? 'Live prices' : 'Polling prices'} · open positions in this period.
+              </p>
+            </div>
+            <span style={{ ...styles.badge, ...(quotesLive ? styles.badgePositive : styles.badgeNeutral) }}>
+              {quotesLive ? 'Live' : 'Polling'}
+            </span>
+          </div>
+          <CloseAllCard data={closeAll} realtimeQuoteMap={realtimeQuoteMap} />
+        </>
+      )}
+    </>
+  );
+}
+
+function EquityCurveChart({ data }: { data: { date: string; cumulative_pnl: number }[] }) {
+  const width = 600;
+  const height = 180;
+  const pad = 24;
+  const values = data.map((d) => d.cumulative_pnl);
+  const min = Math.min(...values, 0);
+  const max = Math.max(...values, 0);
+  const range = max - min || 1;
+  const stepX = data.length > 1 ? (width - pad * 2) / (data.length - 1) : 0;
+  const points = data.map((d, i) => {
+    const x = pad + stepX * i;
+    const y = pad + (1 - (d.cumulative_pnl - min) / range) * (height - pad * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const lastX = pad + stepX * (data.length - 1);
+  const areaPoints = `M ${pad},${height - pad} L ${points.join(' L ')} L ${lastX.toFixed(1)},${height - pad} Z`;
+  const last = data[data.length - 1];
+  const positive = last.cumulative_pnl >= 0;
+  const stroke = positive ? '#16a34a' : '#dc2626';
+  return (
+    <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 16, padding: 12, marginBottom: 12 }}>
+      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height={height} preserveAspectRatio="none" role="img" aria-label="Equity curve">
+        <path d={areaPoints} fill={positive ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)'} />
+        <polyline points={points.join(' ')} fill="none" stroke={stroke} strokeWidth={2} />
+      </svg>
+    </div>
+  );
+}
+
+function InsightList({ insights }: { insights: string[] }) {
+  if (!insights?.length) return null;
+  return (
+    <div style={styles.stack}>
+      {insights.map((text, i) => (
+        <div key={i} style={{ ...styles.goalCard, padding: 12 }}>
+          <p style={{ ...styles.muted, margin: 0 }}>{text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CloseAllCard({ data, realtimeQuoteMap }: { data: any; realtimeQuoteMap: Map<string, number | null> }) {
+  const positions = (data.positions || []) as any[];
+  const closedPnl = Number(data.closed_pnl || 0);
+  const rows = positions.map((p) => {
+    const price = realtimeQuoteMap.get(p.ticker) ?? p.current_price;
+    const entry = Number(p.entry_price);
+    const qty = Number(p.quantity);
+    const fees = Number(p.fees || 0);
+    const multiplier = p.direction === 'sell' ? -1 : 1;
+    const unrealized = (Number(price) - entry) * qty * multiplier - fees;
+    return { ...p, livePrice: price, unrealized };
+  });
+  const liveUnrealized = rows.reduce((sum, r) => sum + (r.unrealized || 0), 0);
+  const total = closedPnl + liveUnrealized;
+  return (
+    <div style={styles.stack}>
+      <article style={styles.goalCard}>
+        <div style={styles.tradeTopline}>
+          <div>
+            <h3 style={styles.tradeTicker}>Projected P/L</h3>
+            <p style={styles.muted}>Closed P/L this period + unrealized if closed now.</p>
+          </div>
+          <strong style={{ color: total >= 0 ? '#16a34a' : '#dc2626', fontSize: 22 }}>{formatPnl(total)}</strong>
+        </div>
+        <div style={styles.goalSummary}>
+          <Metric label="Closed P/L" value={formatPnl(closedPnl)} />
+          <Metric label="If closed now" value={formatPnl(liveUnrealized)} />
+        </div>
+        {rows.length === 0 ? (
+          <p style={styles.muted}>No open positions in this period.</p>
+        ) : (
+          <div style={styles.tableWrapper}>
+            <table style={styles.table}>
+              <thead>
+                <tr>
+                  <th style={styles.tableHead}>Ticker</th>
+                  <th style={styles.tableHead}>Qty</th>
+                  <th style={styles.tableHead}>Entry</th>
+                  <th style={styles.tableHead}>Current</th>
+                  <th style={styles.tableHead}>Unrealized P/L</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i}>
+                    <td style={styles.tableCell}><strong>{r.ticker}</strong></td>
+                    <td style={styles.tableCell}>{r.quantity}</td>
+                    <td style={styles.tableCell}>{formatPrice(r.entry_price)}</td>
+                    <td style={styles.tableCell}>{formatPrice(r.livePrice)}</td>
+                    <td style={styles.tableCell}><strong style={{ color: r.unrealized >= 0 ? '#16a34a' : '#dc2626' }}>{formatPnl(r.unrealized)}</strong></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </article>
+    </div>
   );
 }
 
@@ -1381,5 +1585,19 @@ const styles: Record<string, CSSProperties> = {
     color: '#991b1b',
     backgroundColor: '#fee2e2',
     fontWeight: 700,
+  },
+  badge: {
+    borderRadius: 999,
+    padding: '6px 10px',
+    fontWeight: 800,
+    fontSize: 12,
+  },
+  badgePositive: {
+    backgroundColor: '#dcfce7',
+    color: '#166534',
+  },
+  badgeNeutral: {
+    backgroundColor: '#e2e8f0',
+    color: '#475569',
   },
 };

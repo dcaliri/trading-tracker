@@ -9,6 +9,9 @@ Rails.application.routes.draw do
       get "open_positions", to: "open_positions#index"
       resources :goals, only: %i[index show create update destroy]
       get "dashboard/pnls", to: "dashboard#pnls"
+      get "dashboard/equity_curve", to: "dashboard#equity_curve"
+      get "dashboard/by_symbol", to: "dashboard#by_symbol"
+      get "dashboard/close_all_pnl", to: "dashboard#close_all_pnl"
       get "dashboard/daily_breakdown", to: "dashboard#daily_breakdown"
       get "stocks/quotes", to: "stocks#quotes"
     end

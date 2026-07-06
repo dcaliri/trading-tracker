@@ -83,6 +83,24 @@ export const dashboardApi = {
     if (endDate) params.end_date = endDate;
     return api.get('/dashboard/daily_breakdown', { params }).then(r => r.data);
   },
+  equityCurve: (period = 'today', startDate?: string, endDate?: string) => {
+    const params: Record<string, string> = { period };
+    if (startDate) params.start_date = startDate;
+    if (endDate) params.end_date = endDate;
+    return api.get('/dashboard/equity_curve', { params }).then(r => r.data);
+  },
+  bySymbol: (period = 'today', startDate?: string, endDate?: string) => {
+    const params: Record<string, string> = { period };
+    if (startDate) params.start_date = startDate;
+    if (endDate) params.end_date = endDate;
+    return api.get('/dashboard/by_symbol', { params }).then(r => r.data);
+  },
+  closeAllPnl: (period = 'today', startDate?: string, endDate?: string) => {
+    const params: Record<string, string> = { period };
+    if (startDate) params.start_date = startDate;
+    if (endDate) params.end_date = endDate;
+    return api.get('/dashboard/close_all_pnl', { params }).then(r => r.data);
+  },
 };
 
 export const stocksApi = {
@@ -128,6 +146,10 @@ class ActionCableClient {
     this.socket.onerror = () => {
       this.scheduleReconnect();
     };
+  }
+
+  isConnected() {
+    return this.socket?.readyState === WebSocket.OPEN;
   }
 
   private scheduleReconnect() {

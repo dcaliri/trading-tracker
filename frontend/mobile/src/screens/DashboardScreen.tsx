@@ -10,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import { api } from '../../../src/api/client';
+import { useDashboardInsights } from '../../../src/hooks/useDashboardInsights';
+import { useRealtimeQuotes } from '../../../src/hooks/useRealtimeQuotes';
 import { formatPercent, formatPnl, formatPrice } from '../../../src/utils/formatters';
 
 type Period = 'today' | 'week' | 'month' | '30d';
@@ -203,6 +205,25 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#64748b',
     marginTop: 2,
+  },
+  insightCard: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 16,
+    padding: 12,
+  },
+  badge: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: '#e2e8f0',
+  },
+  badgePositive: {
+    backgroundColor: '#dcfce7',
+  },
+  badgeNeutral: {
+    backgroundColor: '#e2e8f0',
   },
   emptyState: {
     padding: 24,
@@ -488,6 +509,17 @@ export default function DashboardScreen() {
     }, 0);
   }, [openPositions]);
 
+  const openTickers = useMemo(() => openPositions.map((pos) => pos.trade.ticker), [openPositions]);
+  const insights = useDashboardInsights(period, startDate || undefined, endDate || undefined);
+  const { quotes: realtimeQuotes, live: quotesLive } = useRealtimeQuotes(openTickers);
+  const realtimeQuoteMap = useMemo(() => {
+    const map = new Map<string, number | null>();
+    for (const q of Object.values(realtimeQuotes)) {
+      map.set(q.symbol, q.price);
+    }
+    return map;
+  }, [realtimeQuotes]);
+
   if (loading && !dashboard) {
     return (
       <View style={styles.page}>
@@ -702,6 +734,12 @@ export default function DashboardScreen() {
             </View>
           )}
 
+          <DashboardInsightsMobile
+            insights={insights}
+            realtimeQuoteMap={realtimeQuoteMap}
+            quotesLive={quotesLive}
+          />
+
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Daily P/L</Text>
             <Text style={styles.sectionDescription}>Profit and loss by day.</Text>
@@ -732,5 +770,149 @@ export default function DashboardScreen() {
         </>
       )}
     </ScrollView>
+  );
+}
+
+function DashboardInsightsMobile({
+  insights,
+  realtimeQuoteMap,
+  quotesLive,
+}: {
+  insights: ReturnType<typeof useDashboardInsights>;
+  realtimeQuoteMap: Map<string, number | null>;
+  quotesLive: boolean;
+}) {
+  const { equityCurve, bySymbol, closeAll } = insights;
+
+  return (
+    <View>
+      {equityCurve?.equity_curve?.length > 0 && (
+        <View style={{ marginTop: 24 }}>
+          <Text style={styles.sectionTitle}>Equity curve</Text>
+          <Text style={styles.sectionDescription}>Cumulative P/L over the selected period.</Text>
+          <EquityCurveBars data={equityCurve.equity_curve} />
+          {equityCurve.insights?.map((text: string, i: number) => (
+            <View key={i} style={[styles.insightCard, { marginTop: 8 }]}>
+              <Text style={styles.sectionDescription}>{text}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {bySymbol?.by_symbol?.length > 0 && (
+        <View style={{ marginTop: 24 }}>
+          <Text style={styles.sectionTitle}>By symbol</Text>
+          <Text style={styles.sectionDescription}>Closed trades grouped by ticker.</Text>
+          <View style={styles.tableWrapper}>
+            <View style={{ flexDirection: 'row', backgroundColor: '#f1f5f9', paddingHorizontal: 12, paddingVertical: 10, gap: 8 }}>
+              <Text style={{ flex: 1, fontWeight: '800', fontSize: 12, color: '#334155' }}>Ticker</Text>
+              <Text style={{ flex: 1, fontWeight: '800', fontSize: 12, color: '#334155' }}>Trades</Text>
+              <Text style={{ flex: 1, fontWeight: '800', fontSize: 12, color: '#334155' }}>Win%</Text>
+              <Text style={{ flex: 1, fontWeight: '800', fontSize: 12, color: '#334155' }}>Total P/L</Text>
+            </View>
+            {bySymbol.by_symbol.map((row: any) => (
+              <View key={row.ticker} style={styles.tableRow}>
+                <Text style={{ flex: 1, fontWeight: '900' }}>{row.ticker}</Text>
+                <Text style={{ flex: 1 }}>{row.trade_count}</Text>
+                <Text style={{ flex: 1 }}>{row.win_rate}%</Text>
+                <Text style={{ flex: 1, color: row.total_pnl >= 0 ? '#16a34a' : '#dc2626', fontWeight: '800' }}>
+                  {formatPnl(row.total_pnl)}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {bySymbol.insights?.map((text: string, i: number) => (
+            <View key={i} style={[styles.insightCard, { marginTop: 8 }]}>
+              <Text style={styles.sectionDescription}>{text}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {closeAll && (
+        <View style={{ marginTop: 24 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={styles.sectionTitle}>Total P/L if close all now</Text>
+            <View style={[styles.badge, quotesLive ? styles.badgePositive : styles.badgeNeutral]}>
+              <Text style={{ color: quotesLive ? '#166534' : '#475569', fontWeight: '800', fontSize: 12 }}>
+                {quotesLive ? 'Live' : 'Polling'}
+              </Text>
+            </View>
+          </View>
+          <Text style={styles.sectionDescription}>
+            {quotesLive ? 'Live prices' : 'Polling prices'} · open positions in this period.
+          </Text>
+          <CloseAllCardMobile data={closeAll} realtimeQuoteMap={realtimeQuoteMap} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function EquityCurveBars({ data }: { data: { date: string; cumulative_pnl: number }[] }) {
+  const values = data.map((d) => d.cumulative_pnl);
+  const max = Math.max(...values.map((v) => Math.abs(v)), 1);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 160, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e2e8f0', borderRadius: 16, padding: 12, gap: 4 }}>
+      {data.map((d, i) => {
+        const heightPct = (Math.abs(d.cumulative_pnl) / max) * 90;
+        const positive = d.cumulative_pnl >= 0;
+        return (
+          <View key={i} style={{ flex: 1, justifyContent: 'flex-end', height: '100%' }}>
+            <View
+              style={{
+                height: `${heightPct}%`,
+                backgroundColor: positive ? '#16a34a' : '#dc2626',
+                borderRadius: 4,
+                minHeight: 2,
+              }}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function CloseAllCardMobile({ data, realtimeQuoteMap }: { data: any; realtimeQuoteMap: Map<string, number | null> }) {
+  const positions = (data.positions || []) as any[];
+  const closedPnl = Number(data.closed_pnl || 0);
+  const rows = positions.map((p: any) => {
+    const price = realtimeQuoteMap.get(p.ticker) ?? p.current_price;
+    const entry = Number(p.entry_price);
+    const qty = Number(p.quantity);
+    const fees = Number(p.fees || 0);
+    const multiplier = p.direction === 'sell' ? -1 : 1;
+    const unrealized = (Number(price) - entry) * qty * multiplier - fees;
+    return { ...p, livePrice: price, unrealized };
+  });
+  const liveUnrealized = rows.reduce((sum: number, r: any) => sum + (r.unrealized || 0), 0);
+  const total = closedPnl + liveUnrealized;
+  return (
+    <View style={[styles.insightCard, { marginTop: 8 }]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontWeight: '800', color: '#0f172a' }}>Projected P/L</Text>
+        <Text style={{ fontWeight: '900', fontSize: 18, color: total >= 0 ? '#16a34a' : '#dc2626' }}>{formatPnl(total)}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: 4 }}>
+        <Text style={styles.sectionDescription}>Closed: {formatPnl(closedPnl)}</Text>
+        <Text style={styles.sectionDescription}>If closed now: {formatPnl(liveUnrealized)}</Text>
+      </View>
+      {rows.length === 0 ? (
+        <Text style={styles.sectionDescription}>No open positions in this period.</Text>
+      ) : (
+        <View style={{ marginTop: 8 }}>
+          {rows.map((r: any, i: number) => (
+            <View key={i} style={[styles.tableRow, { paddingVertical: 6 }]}>
+              <Text style={{ flex: 1, fontWeight: '900' }}>{r.ticker}</Text>
+              <Text style={{ flex: 1 }}>{formatPrice(r.livePrice)}</Text>
+              <Text style={{ flex: 1, color: r.unrealized >= 0 ? '#16a34a' : '#dc2626', fontWeight: '800' }}>
+                {formatPnl(r.unrealized)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
   );
 }
