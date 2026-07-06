@@ -87,6 +87,17 @@
         "responses": { "200": { "description": "OK" } }
       }
     },
+    "/api/v1/open_positions": {
+      "get": {
+        "summary": "List open positions",
+        "tags": ["Open Positions"],
+        "responses": {
+          "200": {
+            "description": "Array of open positions with current price, unrealized P/L, and server-rendered recommendation."
+          }
+        }
+      }
+    },
     "/api/v1/goals": {
       "get": {
         "summary": "List goals",
@@ -143,11 +154,88 @@
           {
             "name": "period",
             "in": "query",
-            "schema": { "type": "string", "enum": ["today", "week", "month"] },
+            "schema": { "type": "string", "enum": ["today", "week", "month", "30d"] },
             "required": false
           }
         ],
         "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/v1/dashboard/daily_breakdown": {
+      "get": {
+        "summary": "Daily P/L breakdown",
+        "tags": ["Dashboard"],
+        "parameters": [
+          { "name": "start_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false },
+          { "name": "end_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of { date, pnl, trade_count, win_count } (one entry per day in range)."
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/equity_curve": {
+      "get": {
+        "summary": "Cumulative P/L equity curve",
+        "tags": ["Dashboard"],
+        "parameters": [
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["today", "week", "month", "30d"] }, "required": false },
+          { "name": "start_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false },
+          { "name": "end_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false }
+        ],
+        "responses": {
+          "200": {
+            "description": "equity_curve: [{ date, cumulative_pnl }] plus an insights array of backend-generated strings."
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/by_symbol": {
+      "get": {
+        "summary": "Closed trades grouped by symbol",
+        "tags": ["Dashboard"],
+        "parameters": [
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["today", "week", "month", "30d"] }, "required": false },
+          { "name": "start_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false },
+          { "name": "end_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false }
+        ],
+        "responses": {
+          "200": {
+            "description": "by_symbol: [{ ticker, trade_count, win_rate, total_pnl, trades[] }] plus an insights array."
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/close_all_pnl": {
+      "get": {
+        "summary": "Projected P/L if all open positions closed now (period-scoped)",
+        "tags": ["Dashboard"],
+        "parameters": [
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["today", "week", "month", "30d"] }, "required": false },
+          { "name": "start_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false },
+          { "name": "end_date", "in": "query", "schema": { "type": "string", "format": "date" }, "required": false }
+        ],
+        "responses": {
+          "200": {
+            "description": "closed_pnl, total_unrealized_pnl, total_pnl (= closed_pnl + total_unrealized_pnl), and positions[] for open positions in the period."
+          }
+        }
+      }
+    },
+    "/api/v1/stocks/quotes": {
+      "get": {
+        "summary": "Fetch current quotes for symbols",
+        "tags": ["Stocks"],
+        "parameters": [
+          { "name": "symbols", "in": "query", "schema": { "type": "string" }, "required": true, "description": "Comma-separated ticker symbols." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Array of { symbol, price, change, change_percent, previous_close, open, high, low, volume, timestamp }."
+          }
+        }
       }
     }
   }
