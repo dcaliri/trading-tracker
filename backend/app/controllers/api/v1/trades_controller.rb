@@ -1,4 +1,4 @@
-class Api::V1::TradesController < ApplicationController
+class Api::V1::TradesController < Api::V1::BaseController
   before_action :set_trade, only: %i[show update destroy close]
 
   def index

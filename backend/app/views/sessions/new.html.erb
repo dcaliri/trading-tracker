@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login - Trading Tracker</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 400px; margin: 100px auto; padding: 20px; }
+    .field { margin-bottom: 15px; }
+    label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input[type="email"], input[type="password"] { width: 100%; padding: 8px; box-sizing: border-box; }
+    input[type="submit"] { padding: 10px 20px; background: #0066cc; color: white; border: none; cursor: pointer; }
+    .alert { color: red; margin-bottom: 15px; }
+  </style>
+</head>
+<body>
+  <h1>Login</h1>
+
+  <% if flash[:alert] %>
+    <div class="alert"><%= flash[:alert] %></div>
+  <% end %>
+
+  <%= form_with url: login_path, method: :post, local: true do |f| %>
+    <div class="field">
+      <%= f.label :email %>
+      <%= f.email_field :email, required: true, autofocus: true %>
+    </div>
+
+    <div class="field">
+      <%= f.label :password %>
+      <%= f.password_field :password, required: true %>
+    </div>
+
+    <%= f.submit "Login" %>
+  <% end %>
+</body>
+</html>

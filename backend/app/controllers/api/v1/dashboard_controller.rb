@@ -1,4 +1,4 @@
-class Api::V1::DashboardController < ApplicationController
+class Api::V1::DashboardController < Api::V1::BaseController
   def pnls
     period = params[:period] || "today"
     data = DashboardService.new.pnls(period, start_date: params[:start_date], end_date: params[:end_date])

@@ -1,8 +1,14 @@
 Rails.application.routes.draw do
+  mount RailsAdmin::Engine => '/admin', as: 'rails_admin'
   get "up" => "rails/health#show", as: :rails_health_check
+
+  get "login", to: "sessions#new"
+  post "login", to: "sessions#create"
+  delete "logout", to: "sessions#destroy"
 
   namespace :api do
     namespace :v1 do
+      resources :sessions, only: [:create, :destroy, :show]
       resources :trades, only: %i[index show create update destroy] do
         post :close, on: :member
       end

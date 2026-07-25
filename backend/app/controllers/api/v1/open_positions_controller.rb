@@ -1,4 +1,4 @@
-class Api::V1::OpenPositionsController < ApplicationController
+class Api::V1::OpenPositionsController < Api::V1::BaseController
   def index
     trades = Trade.open.order(opened_at: :desc)
     tickers = trades.map(&:ticker).uniq

@@ -28,7 +28,7 @@ services:
     volumes:
       - ./backend:/rails
     ports:
-      - "3000:3000"
+      - "3001:3000"
     depends_on:
       - postgres
       - redis
@@ -40,8 +40,8 @@ services:
       target: dev
     command: npm run dev -- --host 0.0.0.0 --port 5173
     environment:
-      VITE_PUBLIC_API_URL: http://localhost:3000/api/v1
-      VITE_PUBLIC_CABLE_URL: ws://localhost:3000/cable
+      VITE_PUBLIC_API_URL: http://localhost:3001/api/v1
+      VITE_PUBLIC_CABLE_URL: ws://localhost:3001/cable
       CHOKIDAR_USEPOLLING: "true"
       WATCHPACK_POLLING: "true"
     volumes:

@@ -1,4 +1,4 @@
-class Api::V1::GoalsController < ApplicationController
+class Api::V1::GoalsController < Api::V1::BaseController
   before_action :set_goal, only: %i[show update destroy]
 
   def index
